@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 
 @Service 
 public class ApiKeyAuthService {
-  private static final Pattern KEY_FORMATE = Pattern.compile("^pfk_([A-Za-z0-9_-]{8})\\\\.[A-Za-z0-9_-]{43}$");
+  private static final Pattern KEY_FORMATE = Pattern.compile("^pfk_([A-Za-z0-9_-]{8})\\.[A-Za-z0-9_-]{43}$");
   
   private final ClientAppRepository repository;
   // Keyed by SHA-256 of the presented key, so the raw key is never held in
@@ -63,7 +63,10 @@ public class ApiKeyAuthService {
         return repository.findByKeyPrefix(prefix)
                 .filter(app -> app.getStatus() == ClientAppStatus.ACTIVE)
                 .filter(app -> ApiKeyHasher.constantTimeEquals(app.getKeyHash(), presentedHash))
-                .map(app -> new ClientPrincipal(app.getId(), app.getName()));
+                .map(app -> new ClientPrincipal(
+                        app.getId(),
+                        app.getName(),
+                        app.getProvider()));
     }
 
 }

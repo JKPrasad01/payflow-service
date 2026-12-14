@@ -3,10 +3,6 @@ package com.payflow.payflow_service.payment.entity;
 import com.payflow.payflow_service.payment.enums.PaymentProvider;
 import com.payflow.payflow_service.payment.enums.PaymentStatus;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -14,18 +10,19 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "payments")
-@Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Payment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(name = "client_app_id", nullable = false)
+    private UUID clientAppId;
+
     @Column(name = "provider_order_id", length = 100)
     private String providerOrderId;
 
-    @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
+    @Column(name = "idempotency_key", nullable = false, length = 100)
     private String idempotencyKey;
 
     @Column(nullable = false, precision = 19, scale = 2)
@@ -51,12 +48,17 @@ public class Payment {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @Builder
+    protected Payment() {
+        // for JPA
+    }
+
     public Payment(
+            UUID clientAppId,
             BigDecimal amount,
             String currency,
             PaymentProvider provider,
             String idempotencyKey) {
+        this.clientAppId = clientAppId;
         this.amount = amount;
         this.currency = currency;
         this.provider = provider;
@@ -74,6 +76,50 @@ public class Payment {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = Instant.now();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getClientAppId() {
+        return clientAppId;
+    }
+
+    public String getProviderOrderId() {
+        return providerOrderId;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public PaymentStatus getStatus() {
+        return status;
+    }
+
+    public PaymentProvider getProvider() {
+        return provider;
+    }
+
+    public String getProviderPaymentId() {
+        return providerPaymentId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 
     public void markPending(String providerPaymentId) {

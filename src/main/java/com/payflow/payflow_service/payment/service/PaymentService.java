@@ -3,7 +3,8 @@ package com.payflow.payflow_service.payment.service;
 
 import com.payflow.payflow_service.common.exception.IdempotencyConflictException;
 import com.payflow.payflow_service.payment.entity.Payment;
-import com.payflow.payflow_service.payment.provider.PaymentProviderClient;
+import com.payflow.payflow_service.payment.enums.PaymentProvider;
+import com.payflow.payflow_service.payment.provider.PaymentProviderRouter;
 import com.payflow.payflow_service.payment.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,20 +16,30 @@ import java.util.UUID;
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
-    private final PaymentProviderClient paymentProviderClient;
+    private final PaymentProviderRouter paymentProviderRouter;
 
     public PaymentService(
             PaymentRepository paymentRepository,
-            PaymentProviderClient paymentProviderClient) {
+            PaymentProviderRouter paymentProviderRouter) {
         this.paymentRepository = paymentRepository;
-        this.paymentProviderClient = paymentProviderClient;
+        this.paymentProviderRouter = paymentProviderRouter;
     }
 
     @Transactional
     public Payment createPayment(
+            UUID clientAppId,
+            PaymentProvider provider,
             BigDecimal amount,
             String currency,
             String idempotencyKey) {
+
+        if (clientAppId == null) {
+            throw new IllegalArgumentException("Client app ID must not be null");
+        }
+
+        if (provider == null) {
+            throw new IllegalArgumentException("Payment provider must not be null");
+        }
 
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException(
@@ -51,12 +62,14 @@ public class PaymentService {
 
         int inserted = paymentRepository.insertIfIdempotencyKeyAbsent(
                 paymentId,
+                clientAppId,
+                provider.name(),
                 idempotencyKey,
                 amount,
                 currency);
 
         Payment payment = paymentRepository
-                .findByIdempotencyKey(idempotencyKey)
+                .findByClientAppIdAndIdempotencyKey(clientAppId, idempotencyKey)
                 .orElseThrow(() -> new IllegalStateException(
                         "Payment was not found after idempotent insert"));
 
@@ -71,10 +84,9 @@ public class PaymentService {
             return payment;
         }
 
-        String providerOrderId = paymentProviderClient.createPayment(
-                amount,
-                currency,
-                payment.getId().toString());
+        String providerOrderId = paymentProviderRouter
+                .clientFor(payment.getProvider())
+                .createPayment(amount, currency, payment.getId().toString());
 
         if (providerOrderId == null || providerOrderId.isBlank()) {
             throw new IllegalStateException(

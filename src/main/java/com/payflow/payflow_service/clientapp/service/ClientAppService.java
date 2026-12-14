@@ -12,6 +12,7 @@ import com.payflow.payflow_service.auth.ApiKeyAuthService;
 import com.payflow.payflow_service.auth.ApiKeyGenerator;
 import com.payflow.payflow_service.clientapp.entity.ClientApp;
 import com.payflow.payflow_service.clientapp.repository.ClientAppRepository;
+import com.payflow.payflow_service.payment.enums.PaymentProvider;
 
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -38,15 +39,19 @@ public class ClientAppService {
      * The raw apiKey and webhookSecret exist only in this return value. The key is
      * never stored in plain text.
      */
-    public record RegisteredClient(UUID id, String name, String keyPrefix, String apiKey, String webhookSecret) {
+    public record RegisteredClient(UUID id, String name, String keyPrefix, String apiKey, String webhookSecret,
+            PaymentProvider provider) {
     }
 
     @Transactional
-    public RegisteredClient register(String name, String callbackUrl) {
+    public RegisteredClient register(String name, String callbackUrl, PaymentProvider provider) {
+        PaymentProvider resolvedProvider = provider == null ? PaymentProvider.RAZORPAY : provider;
         ApiKeyGenerator.GeneratedKey key = keyGenerator.generate();
         String webhookSecret = "whsec_" + randomToken(32);
-        ClientApp app = repository.save(new ClientApp(name, key.prefix(), key.hash(), callbackUrl, webhookSecret));
-        return new RegisteredClient(app.getId(), app.getName(), key.prefix(), key.rawKey(), webhookSecret);
+        ClientApp app = repository.save(
+                new ClientApp(name, key.prefix(), key.hash(), callbackUrl, webhookSecret, resolvedProvider));
+        return new RegisteredClient(app.getId(), app.getName(), key.prefix(), key.rawKey(), webhookSecret,
+                app.getProvider());
     }
 
     @Transactional

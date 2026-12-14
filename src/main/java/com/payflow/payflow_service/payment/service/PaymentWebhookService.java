@@ -68,7 +68,11 @@ public class PaymentWebhookService {
 
                 case "payment.captured" -> {
                     if (payment.getStatus() == PaymentStatus.PENDING) {
-                        payment.markSucceeded();
+                        if (providerPaymentId == null || providerPaymentId.isBlank()) {
+                            throw new IllegalArgumentException(
+                                    "Webhook is missing the provider payment ID");
+                        }
+                        payment.markSucceeded(providerPaymentId);
                     } else if (payment.getStatus() != PaymentStatus.SUCCEEDED) {
                         throw new IllegalStateException(
                                 "Payment cannot be marked successful from its current state");

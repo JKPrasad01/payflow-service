@@ -10,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import com.payflow.payflow_service.payment.enums.PaymentProvider;
+
 @Component
 public class RazorpayPaymentProviderClient implements PaymentProviderClient {
 
@@ -24,6 +26,11 @@ public class RazorpayPaymentProviderClient implements PaymentProviderClient {
                 .baseUrl("https://api.razorpay.com/v1")
                 .defaultHeaders(headers -> headers.setBasicAuth(keyId, keySecret))
                 .build();
+    }
+
+    @Override
+    public PaymentProvider provider() {
+        return PaymentProvider.RAZORPAY;
     }
 
     @Override
