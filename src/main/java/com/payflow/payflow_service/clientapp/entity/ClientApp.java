@@ -5,10 +5,14 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.payflow.payflow_service.clientapp.enums.ClientAppStatus;
+import com.payflow.payflow_service.payment.enums.PaymentProvider;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -38,6 +42,10 @@ public class ClientApp {
     private String webhookSecret;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private PaymentProvider provider;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ClientAppStatus status;
 
@@ -51,12 +59,14 @@ public class ClientApp {
         // for JPA
     }
 
-    public ClientApp(String name, String keyPrefix, String keyHash, String callbackUrl, String webhookSecret) {
+    public ClientApp(String name, String keyPrefix, String keyHash, String callbackUrl, String webhookSecret,
+            PaymentProvider provider) {
         this.name = name;
         this.keyPrefix = keyPrefix;
         this.keyHash = keyHash;
         this.callbackUrl = callbackUrl;
         this.webhookSecret = webhookSecret;
+        this.provider = provider;
         this.status = ClientAppStatus.ACTIVE;
         this.createdAt = Instant.now();
     }
@@ -91,6 +101,10 @@ public class ClientApp {
 
     public String getWebhookSecret() {
         return webhookSecret;
+    }
+
+    public PaymentProvider getProvider() {
+        return provider;
     }
 
     public ClientAppStatus getStatus() {

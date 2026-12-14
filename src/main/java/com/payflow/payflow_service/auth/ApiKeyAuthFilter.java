@@ -18,9 +18,9 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter{
   
     static final String HEADER  = "X-API-KEY";
 
-    private final AuthKeyAuthService authService;
+    private final ApiKeyAuthService  authService;
 
-    ApiKeyAuthFilter(AuthKeyAuthService authService) {
+    ApiKeyAuthFilter(ApiKeyAuthService  authService) {
         this.authService = authService;
     }
 
