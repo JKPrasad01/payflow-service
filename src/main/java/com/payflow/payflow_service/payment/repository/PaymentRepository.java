@@ -18,12 +18,15 @@ import java.util.UUID;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
-    Optional<Payment> findByIdempotencyKey(String idempotencyKey);
+    Optional<Payment> findByClientAppIdAndIdempotencyKey(
+            UUID clientAppId,
+            String idempotencyKey);
 
     @Modifying
     @Query(value = """
             INSERT INTO payments (
                 id,
+                client_app_id,
                 idempotency_key,
                 amount,
                 currency,
@@ -34,18 +37,21 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             )
             VALUES (
                 :id,
+                :clientAppId,
                 :idempotencyKey,
                 :amount,
                 :currency,
                 'CREATED',
-                'RAZORPAY',
+                :provider,
                 CURRENT_TIMESTAMP,
                 CURRENT_TIMESTAMP
             )
-            ON CONFLICT (idempotency_key) DO NOTHING
+            ON CONFLICT (client_app_id, idempotency_key) DO NOTHING
             """, nativeQuery = true)
     int insertIfIdempotencyKeyAbsent(
             @Param("id") UUID id,
+            @Param("clientAppId") UUID clientAppId,
+            @Param("provider") String provider,
             @Param("idempotencyKey") String idempotencyKey,
             @Param("amount") BigDecimal amount,
             @Param("currency") String currency);
